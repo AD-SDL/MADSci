@@ -242,7 +242,7 @@ For the full guide on representation templates, location templates, seed files, 
 
 ## Consuming SiLA2 Devices (Experimental)
 
-> **Status: Experimental.** `SilaNodeClient` is an early preview of native SiLA2 support. The client surface (URL scheme, install extra, binary handling) may change. The broader migration — including a `Sila2Node` *server* base class, async parity, admin commands, lock/cancel/pause integration, and a `RestNode` → `Sila2Node` migration guide — is scoped in the [`sila2-native-node-design`](../../openspec/changes/sila2-native-node-design/) proposal (umbrella issue #293). What ships today is **client-side consumption only**: you can talk to an existing SiLA2 server, you cannot yet author a new MADSci node *as* a SiLA2 server through the framework.
+> **Status: Experimental.** `SilaNodeClient` is an early preview of native SiLA2 support. The client surface (URL scheme, install extra, binary handling) may change. The broader migration — including a `Sila2Node` *server* base class, async parity, admin commands, lock/cancel/pause integration, and a `RestNode` → `Sila2Node` migration guide — is scoped in the [`sila2-native-node-design`](../../openspec/changes/sila2-native-node-design/) proposal (umbrella issue #293). What ships today is **client-side consumption only**: you can talk to an existing SiLA2 server. We also have an experimental impelmentation of MADSci nodes as SiLA2 servers: https://github.com/AD-SDL/madsci_sila_node
 
 
 ### Intro: 
@@ -293,6 +293,7 @@ sudo ssh-copy-id -i ~/.ssh/ot2_ssh_key `username`@`hostname`
 - `sila://host:port` URL scheme — auto-dispatched by the workcell manager's `find_node_client()` alongside `http://` (REST) URLs.
 - Synchronous (unobservable) and long-running (observable) command execution, server introspection (`get_info` / `get_status` / `get_state`), and binary responses surfaced as `ActionFiles`.
 - Connection errors classified with diagnostic context (DNS / refused / TLS / gRPC) and actionable hints.
+- expermintal implementation of a `SilaNode` class that can replace the `RestNode` class in an existing MADSci implementation, allowing it to function as a SiLA server: https://github.com/AD-SDL/madsci_sila_node
 
 ### Install
 
