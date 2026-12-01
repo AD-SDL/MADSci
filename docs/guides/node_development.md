@@ -245,19 +245,19 @@ For the full guide on representation templates, location templates, seed files, 
 > **Status: Experimental.** `SilaNodeClient` is an early preview of native SiLA2 support. The client surface (URL scheme, install extra, binary handling) may change. The broader migration — including a `Sila2Node` *server* base class, async parity, admin commands, lock/cancel/pause integration, and a `RestNode` → `Sila2Node` migration guide — is scoped in the [`sila2-native-node-design`](../../openspec/changes/sila2-native-node-design/) proposal (umbrella issue #293). What ships today is **client-side consumption only**: you can talk to an existing SiLA2 server. We also have an experimental impelmentation of MADSci nodes as SiLA2 servers: https://github.com/AD-SDL/madsci_sila_node
 
 
-### Intro: 
-SiLA2 is a consortium supported standard for device integration, documented here: (https://sila-standard.com/) which runs a gRPC server that can exposes properties and commands available on the device to remote clients. A SiLA client has been integrated into the MADSci workcell manager that allows SiLA servers to function as a MADSci nodes, with their SiLA properties exposed in the node state and the SiLA commands exposed as MADSci actions, capable of returning JSON data or files. 
+### Intro:
+SiLA2 is a consortium supported standard for device integration, documented here: (https://sila-standard.com/) which runs a gRPC server that can exposes properties and commands available on the device to remote clients. A SiLA client has been integrated into the MADSci workcell manager that allows SiLA servers to function as a MADSci nodes, with their SiLA properties exposed in the node state and the SiLA commands exposed as MADSci actions, capable of returning JSON data or files.
 
 ### Basic Usage:
 
 SiLA connectors can be integrated into MADSci workcells and workflows in the same way that native MADSci nodes can. Example SiLA connectors can be found here: https://gitlab.com/SiLA2/sila_awesome
 
-We will follow through with this example of a SiLA connector for the Opentrons OT2: https://github.com/FlorianBauer/ot2-controller, although we would recommend using the MADSci native implementation:  (https://github.com/AD-SDL/ot2_module), as it supports more MADSci functionality. 
+We will follow through with this example of a SiLA connector for the Opentrons OT2: https://github.com/FlorianBauer/ot2-controller, although we would recommend using the MADSci native implementation:  (https://github.com/AD-SDL/ot2_module), as it supports more MADSci functionality.
 
-Example Instructions: 
+Example Instructions:
 1. Set up a new MADSci lab as described in Quick Start method 1 here: https://github.com/AD-SDL/MADSci/blob/main/README.md
 2. Clone the ot2 sila repository and install it:
- ```bash 
+ ```bash
  git clone https://github.com/FlorianBauer/ot2-controller.git
  cd ot2-controller
  python -m venv .venv
@@ -266,7 +266,7 @@ Example Instructions:
  ```
 2. Set up SSH access to your OT2, as described here: https://support.opentrons.com/s/article/Setting-up-SSH-access-to-your-OT-2
 
-3. Using the username,  hostname and key  from the previous step, make sure the key is properly registered: 
+3. Using the username,  hostname and key  from the previous step, make sure the key is properly registered:
  ```bash
 sudo ssh-copy-id -i ~/.ssh/ot2_ssh_key `username`@`hostname`
 ```
@@ -284,8 +284,8 @@ sudo ssh-copy-id -i ~/.ssh/ot2_ssh_key `username`@`hostname`
  docker compose up
 ```
 
-7. Navigate to 'http://localhost:8000', the MADSci dashboard. The OT2-sila node should appear alongside any other nodes, with its node state being the SiLA properties of the OT2, and the SiLA commands being exposed as actions. 
-    
+7. Navigate to 'http://localhost:8000', the MADSci dashboard. The OT2-sila node should appear alongside any other nodes, with its node state being the SiLA properties of the OT2, and the SiLA commands being exposed as actions.
+
 
 ### What's available today
 
