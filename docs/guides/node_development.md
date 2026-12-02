@@ -256,35 +256,35 @@ We will follow through with this example of a SiLA connector for the Opentrons O
 
 Example Instructions:
 1. Set up a new MADSci lab as described in Quick Start method 1 here: https://github.com/AD-SDL/MADSci/blob/main/README.md
-2. Clone the ot2 sila repository and install it:
+2. Clone the ot2 sila repository and install it and `six`, which is not included in the pyproject.toml:
  ```bash
  git clone https://github.com/FlorianBauer/ot2-controller.git
  cd ot2-controller
  python -m venv .venv
  source .venv/bin/activate
- pip install .
+ pip install six . 
  ```
-2. Set up SSH access to your OT2, as described here: https://support.opentrons.com/s/article/Setting-up-SSH-access-to-your-OT-2
+3. Set up SSH access to your OT2, as described here: https://support.opentrons.com/s/article/Setting-up-SSH-access-to-your-OT-2
 
-3. Using the username,  hostname and key  from the previous step, make sure the key is properly registered:
+4. Using the username,  hostname and key  from the previous step, make sure the key is properly registered:
  ```bash
 sudo ssh-copy-id -i ~/.ssh/ot2_ssh_key `username`@`hostname`
 ```
 
-4. Run `python3 -m ot2_controller --ot2-ip-address <OT2 Ip Address>` The server should now be running at localhost:50064
+5. Run `python3 -m ot2_controller --ot2-ip-address <OT2 Ip Address> --insecure -v` The server should now be running at localhost:50064
 
-5. In your MADSci lab folder, navigate to the settings.yaml file, and in the workcell manager settings block, add:
+6. In your MADSci lab folder, navigate to the settings.yaml file, and in the workcell manager settings block, add:
  ```yaml
   workcell_nodes:
-  OT2-sila: sila://localhost:50064/
+    OT2-sila: sila://localhost:50064/
   ```
 
-6. Still within the MADSci lab folder, Start your MADSci lab:
+7. Still within the MADSci lab folder, Start your MADSci lab:
 ```bash
  docker compose up
 ```
 
-7. Navigate to 'http://localhost:8000', the MADSci dashboard. The OT2-sila node should appear alongside any other nodes, with its node state being the SiLA properties of the OT2, and the SiLA commands being exposed as actions.
+8. Navigate to 'http://localhost:8000', the MADSci dashboard. The OT2-sila node should appear alongside any other nodes, with its node state being the SiLA properties of the OT2, and the SiLA commands being exposed as actions.
 
 
 ### What's available today
