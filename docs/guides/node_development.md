@@ -262,7 +262,7 @@ Example Instructions:
  cd ot2-controller
  python -m venv .venv
  source .venv/bin/activate
- pip install six . 
+ pip install six .
  ```
 3. Set up SSH access to your OT2, as described here: https://support.opentrons.com/s/article/Setting-up-SSH-access-to-your-OT-2
 
