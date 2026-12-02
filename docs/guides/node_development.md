@@ -276,7 +276,7 @@ sudo ssh-copy-id -i ~/.ssh/ot2_ssh_key `username`@`hostname`
 6. In your MADSci lab folder, navigate to the settings.yaml file, and in the workcell manager settings block, add:
  ```yaml
   workcell_nodes:
-    OT2-sila: sila://localhost:50064/
+    OT2-sila: sila://host.docker.internal:50064/
   ```
 
 7. Still within the MADSci lab folder, Start your MADSci lab:
