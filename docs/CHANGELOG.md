@@ -5,6 +5,10 @@ All notable changes to the MADSci framework are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
+
+### Changed
+- **Example lab configuration split per manager**: `examples/example_lab/settings.yaml` replaced by `lab.settings.yaml`, `event.settings.yaml`, `experiment.settings.yaml`, `resource.settings.yaml`, `data.settings.yaml`, `workcell.settings.yaml`, and `location.settings.yaml`. In `compose.yaml`, each manager container now mounts only its own settings file (the location manager also mounts `locations.yaml`), and each node container mounts only the Python module it runs, instead of bind-mounting the whole example lab directory and `src/` tree (#402).
+
 ## [0.8.1] - 2026-10-01
 
 ### Added

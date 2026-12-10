@@ -114,17 +114,17 @@ The dashboard provides:
 
 This lab uses the modern **dual-layer configuration** pattern:
 
-- **`settings.yaml`** contains default, non-secret configuration (server URLs, database names, manager metadata, and structural data references). This file is version-controlled and self-documenting.
-- **`.env`** contains secrets and environment-specific overrides (database credentials, OTEL settings). This file is gitignored.
+- **`<manager>.settings.yaml`** files (`lab`, `event`, `experiment`, `resource`, `data`, `workcell`, `location`) contain default, non-secret configuration for each manager (database names, manager metadata, and structural data references). They are version-controlled and self-documenting. In `compose.yaml`, each manager container mounts only its own settings file.
+- **`.env`** contains manager server URLs, secrets, and environment-specific overrides (database credentials, OTEL settings). This file is gitignored.
 - **Environment variables** override both files with the highest precedence.
 
-Structural data is split between `settings.yaml` and standalone config files:
+Structural data is split between the per-manager settings files and standalone config files:
 
 | Source | Purpose |
 |---|---|
-| `settings.yaml` → `location_transfer_capabilities` | Transfer templates and routing configuration |
-| `settings.yaml` → `resource_default_templates` | Default resource templates (plate_nest, storage_stack) |
-| `settings.yaml` → `workcell_nodes` | Node name → URL map for the workcell |
+| `location.settings.yaml` → `location_transfer_capabilities` | Transfer templates and routing configuration |
+| `resource.settings.yaml` → `resource_default_templates` | Default resource templates (plate_nest, storage_stack) |
+| `workcell.settings.yaml` → `workcell_nodes` | Node name → URL map for the workcell |
 | `locations.yaml` (`LabLocationConfig`) | Lab-managed locations, location templates, training entries |
 | Node `intrinsic_locations` | Locations declared by nodes (e.g., liquid handler deck slots, plate carriage) |
 
@@ -132,7 +132,7 @@ See [Configuration.md](../../docs/Configuration.md) for the full configuration r
 
 ### Node Configuration
 
-Nodes are configured via environment variables in `compose.yaml` (`NODE_NAME`, `NODE_MODULE_NAME`, `NODE_URL`). These can also be set in per-node `settings.yaml` files for local development. Node modules are implemented in `example_modules/`.
+Nodes are configured via environment variables in `compose.yaml` (`NODE_NAME`, `NODE_MODULE_NAME`, `NODE_URL`). These can also be set in per-node `node.settings.yaml` files for local development. Node modules are implemented in `example_modules/`; each node container mounts only the Python file it runs.
 
 If you are migrating from the legacy `*.manager.yaml` / `*.node.yaml` definition-file pattern, see [Migration from Definitions](../../docs/guides/migration_from_definitions.md).
 
@@ -282,7 +282,7 @@ See the [Observability Guide](../../docs/guides/observability.md) for detailed s
 
 1. **Explore the notebooks**: Run through the [experiment notebook](../notebooks/experiment_notebook.ipynb) for hands-on experience
 2. **Try different workflows**: Execute the various workflow examples in `workflows/`
-3. **Modify configurations**: Experiment with `settings.yaml` and `.env`
+3. **Modify configurations**: Experiment with the `*.settings.yaml` files and `.env`
 4. **Develop custom nodes**: See the [Node Development Guide](../../docs/guides/node_development.md)
 5. **Build custom workflows**: See the [Workflow Development Guide](../../docs/guides/workflow_development.md)
 
@@ -340,7 +340,7 @@ The example lab includes a minimal SiLA2 server (`example_modules/sila_example_s
 - `GenerateData` — returns binary data, surfaced as `ActionFiles` on the client side.
 - `ServerUptime` — typed Property.
 
-The compose service runs the server on `0.0.0.0:50052` (insecure / discovery disabled for the example), with a TCP-socket healthcheck. It is wired into the workcell node map in `settings.yaml` as:
+The compose service runs the server on `0.0.0.0:50052` (insecure / discovery disabled for the example), with a TCP-socket healthcheck. It is wired into the workcell node map in `workcell.settings.yaml` as:
 
 ```yaml
 workcell_nodes:

@@ -1,0 +1,57 @@
+# Resource Manager settings for Example Lab
+#
+# This file contains default configuration values and is safe to commit to git.
+# Override any value with environment variables (prefixed, e.g. RESOURCE_SERVER_URL)
+# or a .env file (gitignored) for secrets and environment-specific overrides.
+# See Configuration.md for all available settings.
+
+resource_manager_name: "Example Resource Manager"
+resource_manager_description: "Resource manager for the example lab"
+# Note: resource_db_url contains credentials and is in .env instead.
+# Default resource templates (plate_nest, storage_stack) used by the location manager.
+resource_default_templates:
+  - template_name: plate_nest
+    description: Standard plate nest for holding individual plates on instrument decks
+    base_resource:
+      resource_name: plate_nest_template
+      resource_name_prefix: null
+      resource_class: deck_slot
+      base_type: slot
+      resource_description: Plate nest for holding labware on instrument decks
+      owner: {}
+      custom_attributes: null
+      capacity: 1
+      default_children: null
+      default_child_template: null
+      default_child_quantity: null
+    required_overrides:
+      - resource_name
+      - resource_class
+    tags:
+      - plate
+      - nest
+      - deck
+      - slot
+    version: 1.0.0
+  - template_name: storage_stack
+    description: High-capacity storage stack for materials
+    base_resource:
+      resource_name: storage_stack_template
+      resource_name_prefix: null
+      resource_class: storage
+      base_type: stack
+      resource_description: High-capacity storage for materials
+      owner: {}
+      custom_attributes: null
+      capacity: 16
+      default_children: null
+      default_child_template: null
+      default_child_quantity: null
+    required_overrides:
+      - resource_name
+      - resource_class
+    tags:
+      - storage
+      - stack
+      - materials
+    version: 1.0.0

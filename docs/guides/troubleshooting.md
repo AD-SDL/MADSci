@@ -623,7 +623,7 @@ docker compose config --quiet && echo "Compose config valid" || echo "Compose co
 # Backup lab configuration and data
 tar -czf backup_$(date +%Y%m%d).tar.gz \
   .env \
-  ../../examples/example_lab/settings.yaml \
+  ../../examples/example_lab/*.settings.yaml \
   ../../examples/example_lab/locations.yaml \
   ../../examples/example_lab/workflows/ \
   .madsci/

@@ -147,7 +147,7 @@ We're working on bringing the following additional components to MADSci:
 
 1. **[Example Lab](./examples/example_lab/)**: Complete working lab with virtual instruments (robot arm, liquid handler, plate reader)
 2. **[Example Notebooks](./examples/notebooks)**: Jupyter notebooks covering core concepts and implementation patterns, included in the example lab
-3. **Configuration examples**: See [example_lab/settings.yaml](./examples/example_lab/settings.yaml) and [example_lab/compose.yaml](./examples/example_lab/compose.yaml) for lab configuration
+3. **Configuration examples**: See [example_lab/*.settings.yaml](./examples/example_lab/) and [example_lab/compose.yaml](./examples/example_lab/compose.yaml) for lab configuration
 
 ### CLI Overview
 
