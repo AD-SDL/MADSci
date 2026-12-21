@@ -74,6 +74,34 @@ newgrp docker
 ls -la .env compose.yaml
 ```
 
+4. **Module Not Found Errors:**
+
+    This issue has been encountered when using Rancher Desktop with WSL2, starting the example lab within WSL. The containers will display "module not found" for all madsci dependencies, instead of properly starting the service.
+
+    The example lab uses folders on the host machine in its docker containers, including loading the source code of MADSci.
+
+    Unfortunately, on Rancher Desktop, these bind mounts are unreliable, possibly due to this open issue: https://github.com/rancher-sandbox/rancher-desktop/issues/4286
+
+    The rancher-desktop issue above suggests 3 work arounds, which have been attempted:
+    1.  Remove the restart policy (restart: "no" in compose) from containers created from a WSL distro:
+        - On a fresh docker compose up, The bind mount issues persist, but the containers don't restart.
+    2. Recover a broken container with docker compose up -d --force-recreate, or remove it and run it again.
+        - This fixes the bind-mount issues intermittently for individual services, but not consistently for the compose as a whole. It will restart the service with a different subset of containers broken.
+    3. Run the container from Windows, with Windows paths, if it needs a restart policy.
+         - This successfully starts the containers, with no bind mount issues.
+
+    Work-arounds:
+
+    1. Run from within Windows: The error appears specific to WSL mounts. Installing the repo natively within Windows and then running `docker compose up` from within the repository folder does not produce this issue
+    2. If continuing to run on WSL2, for each service listed in `/examples/example_lab/compose.yaml`, within the MADSci directory, rather than running an initial `docker compose up`, instead run:
+        - `docker compose up -d <service name>`.
+        - `docker compose logs <service name>` to see if the service threw the module not found error.
+        - If yes, run `docker compose down <service name>`
+        - repeat the above 3 steps until the server successfully mounts the host files for each service
+
+        This approach will be robust to `docker compose stop` running on the containers, but will have to be repeated on `docker compose down`
+
+
 ### Problem: Database Connection Errors
 
 **Symptoms:**
@@ -132,6 +160,7 @@ docker compose up madsci_valkey
 # Test Valkey connectivity
 docker compose exec madsci_valkey valkey-cli ping
 ```
+
 
 ## Node Communication Issues
 

@@ -123,6 +123,8 @@ cd MADSci
 docker compose up  # Starts all services with example configuration
 ```
 
+For troubleshooting the example lab, refer to this page: https://github.com/AD-SDL/MADSci/blob/main/docs/guides/troubleshooting.md
+
 ## Configuration
 
 MADSci uses environment variables for configuration with hierarchical precedence. Key patterns:
