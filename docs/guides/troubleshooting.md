@@ -84,11 +84,11 @@ ls -la .env compose.yaml
 
     The rancher-desktop issue above suggests 3 work arounds, which have been attempted:
     1.  Remove the restart policy (restart: "no" in compose) from containers created from a WSL distro:
-        - On a fresh docker compose up, The bind mount issues persist, but the containers don't restart. 
+        - On a fresh docker compose up, The bind mount issues persist, but the containers don't restart.
     2. Recover a broken container with docker compose up -d --force-recreate, or remove it and run it again.
-        - This fixes the bind-mount issues intermittently for individual services, but not consistently for the compose as a whole. It will restart the service with a different subset of containers broken. 
+        - This fixes the bind-mount issues intermittently for individual services, but not consistently for the compose as a whole. It will restart the service with a different subset of containers broken.
     3. Run the container from Windows, with Windows paths, if it needs a restart policy.
-         - This successfully starts the containers, with no bind mount issues. 
+         - This successfully starts the containers, with no bind mount issues.
 
     Work-arounds:
 
