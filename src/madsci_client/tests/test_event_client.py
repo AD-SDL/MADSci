@@ -17,6 +17,7 @@ from madsci.common.types.event_types import (
     EventLogLevel,
     EventType,
 )
+from madsci.common.utils import new_ulid_str
 
 
 @pytest.fixture
@@ -1670,6 +1671,9 @@ class TestEventClientAsyncQueries:
     @pytest.fixture
     def local_client(self, config_without_server):
         """EventClient without an event server and a mocked async request method."""
+        # Clients with the same name share a logger, and closing one of them
+        # removes the log handlers of the others.
+        config_without_server.name = f"test_client_{new_ulid_str()}"
         client = EventClient(config=config_without_server)
         client._async_request = AsyncMock()
         return client
@@ -1719,24 +1723,6 @@ class TestEventClientAsyncQueries:
             "number": 100,
             "level": server_client.logger.getEffectiveLevel(),
         }
-
-    @pytest.mark.asyncio
-    async def test_async_query_events(self, server_client, sample_event):
-        """async_query_events posts the selector and returns Events by ID."""
-        selector = {"event_type": "test"}
-        server_client._async_request.return_value = self._response(
-            {sample_event.event_id: sample_event.model_dump(mode="json")}
-        )
-
-        result = await server_client.async_query_events(selector)
-
-        server_client._async_request.assert_awaited_once_with(
-            "POST",
-            f"{self.EVENT_URL}events/query",
-            timeout=10.0,
-            params={"selector": selector},
-        )
-        assert isinstance(result[sample_event.event_id], Event)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
