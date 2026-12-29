@@ -4,7 +4,7 @@
 
 MADSci has transitioned from YAML definition files (`*.manager.yaml`, `*.node.yaml`) to a settings-based configuration system backed by environment variables and a local ID registry.
 
-**As of v0.7.0, definition files are no longer supported.** Managers and nodes will not load, read, or write definition files. You must use the `madsci migrate` tool to convert your existing definition files to the new settings-based configuration before upgrading to v0.7.0.
+**As of v0.7.0, definition files are no longer supported.** Managers and nodes will not load, read, or write definition files. After upgrading, and before starting your lab, use the `madsci migrate` tool (added in v0.7.0) to convert your existing definition files to the new settings-based configuration.
 
 ## Why Migrate?
 
@@ -21,16 +21,19 @@ The new system provides:
 
 ### 1. Scan Your Project
 
+Run these commands from your lab directory:
+
 ```bash
-madsci migrate scan /path/to/your/lab
+cd /path/to/your/lab
+madsci migrate scan
 ```
 
-This finds all definition files and shows their migration status.
+This finds all definition files and shows their migration status. If a definition file is missing from the list, rename it to end in `.manager.yaml` or `.node.yaml`. Move old copies out of your lab directory, because they would be converted too.
 
 ### 2. Preview the Migration
 
 ```bash
-madsci migrate convert /path/to/your/lab --dry-run
+madsci migrate convert --all --dry-run
 ```
 
 This shows what changes would be made without modifying any files.
@@ -38,29 +41,29 @@ This shows what changes would be made without modifying any files.
 ### 3. Apply the Migration
 
 ```bash
-madsci migrate convert /path/to/your/lab --apply
+madsci migrate convert --all --apply
 ```
 
 This will:
 - Create backups of all definition files (`.yaml.bak`)
 - Register all component IDs in the local registry
-- Generate environment variable files (`.env.<manager_type>`)
+- Generate settings files (such as `workcell.settings.yaml`, and `nodes/<node_name>/settings.yaml` for nodes)
 - Add deprecation markers to the original files
 
 ### 4. Verify the Migration
 
 ```bash
-madsci migrate status /path/to/your/lab
+madsci migrate status
 ```
 
-Check that all files show as "migrated".
+Check that no files are "Pending". Migrated files are counted as "Deprecated".
 
 ### 5. Finalize
 
 Once you've verified everything works:
 
 ```bash
-madsci migrate finalize /path/to/your/lab --apply
+madsci migrate finalize --apply
 ```
 
 This removes the deprecated definition files (backups are preserved).
@@ -155,7 +158,7 @@ Ensure configuration is provided via environment variables, `.env` files, or `se
 Another process may be using the same component name. Check with `madsci registry list` and use `madsci registry clean` to remove stale entries.
 
 ### "Migration failed for file X"
-Check the error details with `madsci migrate status --verbose`. Common issues:
+`madsci migrate convert` prints the error for each file. Common issues:
 - File permissions preventing backup creation
 - Invalid YAML in the definition file
 - Missing required fields

@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from click.testing import CliRunner
 from madsci.client.cli import madsci
 
@@ -167,6 +168,15 @@ class TestMigrateConvertCommand:
         result = runner.invoke(madsci, ["migrate", "convert", "--dry-run"])
 
         assert "Specify files to convert or use --all" in result.output
+
+    @pytest.mark.parametrize("options", [["--dry-run"], ["--all", "--dry-run"]])
+    def test_convert_directory(self, tmp_path: Path, options: list[str]) -> None:
+        """Test that convert rejects a directory, rather than using the current one."""
+        runner = CliRunner()
+        result = runner.invoke(madsci, ["migrate", "convert", str(tmp_path), *options])
+
+        assert result.exit_code == 1
+        assert "Can't convert a directory" in result.output
 
     def test_convert_all_dry_run_empty(self) -> None:
         """Test convert --all --dry-run in a directory with no definition files."""

@@ -10,8 +10,8 @@ settings-based configuration managed through environment variables, settings
 files, and CLI commands.
 
 **Definition files (`*.manager.yaml`, `*.node.yaml`, `*.info.yaml`) are no
-longer loaded or recognized.** You must migrate to the new settings-based
-configuration using the `madsci migrate` tool before upgrading to v0.7.0.
+longer loaded or recognized.** After upgrading, migrate to the new settings-based
+configuration using the `madsci migrate` tool, which was added in v0.7.0.
 
 This guide explains what changed, why, and how to migrate.
 
@@ -47,38 +47,42 @@ This guide explains what changed, why, and how to migrate.
 
 ## Migration Steps
 
-**You must complete these steps before upgrading to v0.7.0.** The `madsci
+**Complete these steps after upgrading, before you start your lab.** The `madsci
 migrate` tool automates most of the process.
 
 ### Step 1: Identify your definition files
 
-Run the migration scanner to find all definition files:
+From your lab directory, run the migration scanner to find all definition files:
 
 ```bash
+cd /path/to/your/lab
 madsci migrate scan
 ```
 
-This will list all `*.manager.yaml`, `*.node.yaml`, and `*.workflow.yaml`
-files in your lab directory.
+This will list your manager definitions (`*.manager.yaml`, and names like
+`my_lab.data_manager.yaml`) and `*.node.yaml` files. If a definition file is
+missing from the list, rename it to end in `.manager.yaml` or `.node.yaml`. Move
+old copies out of your lab directory, because they would be converted too.
 
 ### Step 2: Preview the migration
 
 See what changes will be made without modifying any files:
 
 ```bash
-madsci migrate convert /path/to/your/lab --dry-run
+madsci migrate convert --all --dry-run
 ```
 
 ### Step 3: Apply the migration
 
 ```bash
-madsci migrate convert /path/to/your/lab --apply
+madsci migrate convert --all --apply
 ```
 
 This will:
 - Create backups of all definition files (`.yaml.bak`)
 - Register all component IDs in the local registry
-- Generate environment variable files (`.env.<manager_type>`)
+- Generate settings files (such as `workcell.settings.yaml`, and
+  `nodes/<node_name>/settings.yaml` for nodes)
 - Mark the original definition files as migrated
 
 ### Step 4: Export current settings
@@ -151,7 +155,7 @@ madsci status
 Once everything is working, finalize the migration to clean up old files:
 
 ```bash
-madsci migrate finalize /path/to/your/lab --apply
+madsci migrate finalize --apply
 ```
 
 This removes the deprecated definition files (backups are preserved).

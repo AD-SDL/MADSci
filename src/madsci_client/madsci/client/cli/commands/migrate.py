@@ -168,6 +168,14 @@ def convert(  # noqa: C901, PLR0912, PLR0915
         ctx.exit(1)
         return
 
+    if any(Path(f).is_dir() for f in files):
+        console.print(
+            "[red]Error: Can't convert a directory. Run this from your lab "
+            "directory, using --all instead of a path.[/red]"
+        )
+        ctx.exit(1)
+        return
+
     fmt = OutputFormat(output_format)
 
     # Get files to convert
