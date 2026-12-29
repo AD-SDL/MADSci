@@ -2,6 +2,7 @@
 
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +10,7 @@ from madsci.common.db_handlers import (
     InMemoryCacheHandler,
     InMemoryDocumentStorageHandler,
 )
-from madsci.common.types.node_types import Node
+from madsci.common.types.node_types import Node, NodeStatus
 from madsci.common.types.parameter_types import (
     ParameterFeedForwardJson,
     ParameterInputFile,
@@ -25,6 +26,7 @@ from madsci.common.types.workflow_types import (
     WorkflowDefinition,
     WorkflowParameters,
 )
+from madsci.workcell_manager.state_handler import WorkcellStateHandler
 from madsci.workcell_manager.workcell_server import WorkcellManager
 from madsci.workcell_manager.workflow_utils import check_parameters
 from pydantic import AnyUrl
@@ -355,6 +357,59 @@ def test_health_endpoint(test_client: TestClient) -> None:
     assert isinstance(health_data["nodes_reachable"], int)
     assert health_data["total_nodes"] >= 0
     assert health_data["nodes_reachable"] >= 0
+
+
+def test_health_counts_reachable_nodes(
+    cache_handler: InMemoryCacheHandler,
+    document_handler: InMemoryDocumentStorageHandler,
+) -> None:
+    """Health should count all nodes, and those reached at the engine's last poll."""
+    manager = WorkcellManager(
+        settings=WorkcellManagerSettings(
+            manager_name="Test Workcell",
+            enable_registry_resolution=False,
+            nodes={"not_polled_yet": "http://localhost:2000"},
+        ),
+        cache_handler=cache_handler,
+        document_handler=document_handler,
+        start_engine=False,
+    )
+    with TestClient(manager.create_server()) as client:
+        # Not in the settings, like nodes added at runtime
+        manager.state_handler.set_node(
+            "connected", Node(node_url="http://localhost:2001", status=NodeStatus())
+        )
+        manager.state_handler.set_node(
+            "errored",
+            Node(node_url="http://localhost:2003", status=NodeStatus(errored=True)),
+        )
+        manager.state_handler.set_node(
+            "disconnected",
+            Node(
+                node_url="http://localhost:2002", status=NodeStatus(disconnected=True)
+            ),
+        )
+        health = client.get("/health").json()
+
+    assert health["healthy"] is True
+    assert health["total_nodes"] == 4
+    assert health["nodes_reachable"] == 2
+
+
+def test_health_without_cache(
+    test_client: TestClient, cache_handler: InMemoryCacheHandler
+) -> None:
+    """Health should report a lost cache without trying to read nodes from it."""
+    with (
+        test_client as client,
+        patch.object(cache_handler, "ping", return_value=False),
+        patch.object(WorkcellStateHandler, "get_nodes") as get_nodes,
+    ):
+        health = client.get("/health").json()
+
+    assert health["healthy"] is False
+    assert health["cache_connected"] is False
+    get_nodes.assert_not_called()
 
 
 def test_workflow_with_file_inputs(test_client: TestClient) -> None:
