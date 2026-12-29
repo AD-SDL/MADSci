@@ -140,6 +140,52 @@ class TestMigrationScannerAgainstFixtures:
             ), f"{m.source_path.name} missing settings generation action"
 
 
+class TestManagerFileNames:
+    """Manager definitions could have any file name, not just ``*.manager.yaml``."""
+
+    @pytest.mark.parametrize(
+        "file_name", ["lab1.data_manager.yaml", "data_manager.yml", "manager.yaml"]
+    )
+    def test_finds_other_manager_names(
+        self, fixture_path: Path, tmp_path: Path, file_name: str
+    ) -> None:
+        """Files that declare a manager type should be found."""
+        definition = (fixture_path / "managers" / "data.manager.yaml").read_text()
+        (tmp_path / file_name).write_text(definition)
+
+        (migration,) = MigrationScanner(tmp_path).scan().files
+
+        assert migration.source_path.name == file_name
+        assert migration.component_type == "manager"
+        assert migration.component_id
+
+    @pytest.mark.parametrize("suffix", ["yaml", "yml"])
+    def test_reports_unreadable_standard_names(
+        self, tmp_path: Path, suffix: str
+    ) -> None:
+        """A file with the standard name should be listed even if it can't be read."""
+        (tmp_path / f"data.manager.{suffix}").write_text("{{ not yaml")
+
+        (migration,) = MigrationScanner(tmp_path).scan().files
+
+        assert migration.errors
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            "name: Not a MADSci file",
+            "manager_type: window_manager",
+            "- a\n- list",
+            "{{ not yaml",
+        ],
+    )
+    def test_ignores_unrelated_files(self, tmp_path: Path, content: str) -> None:
+        """Files that only have a similar name should be left alone."""
+        (tmp_path / "package_manager.yaml").write_text(content)
+
+        assert MigrationScanner(tmp_path).scan().files == []
+
+
 class TestMigrateScanCLIAgainstFixtures:
     """Validate the CLI `madsci migrate scan` command against fixture data."""
 
