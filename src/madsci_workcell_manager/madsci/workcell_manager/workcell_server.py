@@ -1,6 +1,5 @@
 """MADSci Workcell Manager using AbstractManagerBase."""
 
-import contextlib
 import json
 import warnings
 from contextlib import asynccontextmanager
@@ -273,19 +272,20 @@ class WorkcellManager(AbstractManagerBase[WorkcellManagerSettings]):
             else:
                 health.cache_connected = None
 
-            # Count nodes and check their reachability
-            total_nodes = len(self.settings.nodes or {})
-            health.total_nodes = total_nodes
+            # Node status is in the cache, so don't wait for a second connection to fail
+            if health.cache_connected is False:
+                health.healthy = False
+                health.description = "Cannot reach the cache"
+                return health
 
-            # Check actual node reachability by querying status
-            reachable = 0
-            for node in (self.settings.nodes or {}).values():
-                with contextlib.suppress(Exception):
-                    client = find_node_client(node.node_url)
-                    if client is not None:
-                        client.get_status()
-                        reachable += 1
-            health.nodes_reachable = reachable
+            # Use the engine's last poll rather than calling every node here. It marks
+            # nodes it can't reach as disconnected; one with no status isn't polled yet.
+            nodes = self.state_handler.get_nodes().values()
+            health.total_nodes = len(nodes)
+            health.nodes_reachable = sum(
+                node.status is not None and not node.status.disconnected
+                for node in nodes
+            )
 
             health.healthy = True
             health.description = "Workcell Manager is running normally"
