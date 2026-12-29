@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Optional
 
 import yaml
+from madsci.common.types.manager_types import ManagerType
 from madsci.common.types.migration_types import (
     FileMigration,
     FileType,
@@ -40,7 +41,7 @@ class MigrationScanner:
 
     # Patterns for finding definition files
     PATTERNS: ClassVar[dict[FileType, list[str]]] = {
-        FileType.MANAGER_DEFINITION: ["**/*.manager.yaml", "**/*.manager.yml"],
+        FileType.MANAGER_DEFINITION: ["**/*manager.yaml", "**/*manager.yml"],
         FileType.NODE_DEFINITION: ["**/*.node.yaml", "**/*.node.yml"],
     }
 
@@ -74,6 +75,11 @@ class MigrationScanner:
                         continue
                     if ".bak." in path.name:
                         continue
+                    if (
+                        file_type == FileType.MANAGER_DEFINITION
+                        and not self._is_manager_definition(path)
+                    ):
+                        continue
 
                     migration = self._analyze_file(path, file_type)
                     if migration:
@@ -85,6 +91,29 @@ class MigrationScanner:
             len(plan.files),
         )
         return plan
+
+    @staticmethod
+    def _is_manager_definition(path: Path) -> bool:
+        """Check whether a file matching the manager patterns is a manager definition.
+
+        Labs could choose their own file names, such as ``lab1.data_manager.yaml``.
+        Unless the name is the standard ``*.manager.yaml``, the file must declare a
+        known manager type.
+
+        Args:
+            path: Path to the file.
+
+        Returns:
+            True if the file is a manager definition.
+        """
+        if path.name.endswith((".manager.yaml", ".manager.yml")):
+            return True
+        try:
+            data = yaml.safe_load(path.read_text())
+        except Exception as e:
+            logger.warning("Skipping unreadable file: path=%s error=%s", path, e)
+            return False
+        return isinstance(data, dict) and data.get("manager_type") in list(ManagerType)
 
     def _analyze_file(self, path: Path, file_type: FileType) -> Optional[FileMigration]:
         """Analyze a single file for migration.

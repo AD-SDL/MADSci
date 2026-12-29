@@ -144,23 +144,23 @@ Document database managers (using the MongoDB wire protocol via FerretDB) handle
 
 ### Definition File Migration
 
-If upgrading from a version that uses definition files (pre-v0.7.0):
+If upgrading from a version that uses definition files (pre-v0.7.0), run these from your lab directory:
 
 ```bash
 # Scan for files needing migration
 madsci migrate scan
 
 # Preview migration
-madsci migrate convert --dry-run
+madsci migrate convert --all --dry-run
 
 # Apply migration
-madsci migrate convert --apply
+madsci migrate convert --all --apply
 
 # Verify
 madsci migrate status
 
 # After confirming everything works, clean up
-madsci migrate finalize
+madsci migrate finalize --apply
 ```
 
 ## Routine Maintenance
