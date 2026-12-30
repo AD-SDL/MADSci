@@ -166,7 +166,8 @@ class TestEventsQuery:
                 ],
             )
             assert result.exit_code == 0
-            mock_query_events.assert_called_once_with({"event_type": "UNKNOWN"})
+            mock_query_events.assert_called_once()
+            assert mock_query_events.call_args.args == ({"event_type": "UNKNOWN"},)
 
     def test_query_invalid_json(self) -> None:
         runner = CliRunner()

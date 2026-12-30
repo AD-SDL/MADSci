@@ -433,7 +433,8 @@ class TestDataQuery:
                 ],
             )
             assert result.exit_code == 0
-            mock_query_datapoints.assert_called_once_with({"label": "test"})
+            mock_query_datapoints.assert_called_once()
+            assert mock_query_datapoints.call_args.args == ({"label": "test"},)
 
     def test_query_empty(self) -> None:
         with (
@@ -454,7 +455,8 @@ class TestDataQuery:
             )
             assert result.exit_code == 0
             assert "No datapoints matched" in result.output
-            mock_query_datapoints.assert_called_once_with({"label": "nonexistent"})
+            mock_query_datapoints.assert_called_once()
+            assert mock_query_datapoints.call_args.args == ({"label": "nonexistent"},)
 
     def test_query_invalid_json(self) -> None:
         runner = CliRunner()
@@ -492,7 +494,8 @@ class TestDataQuery:
                 ],
             )
             assert result.exit_code == 0
-            mock_query_datapoints.assert_called_once_with({"label": "test"})
+            mock_query_datapoints.assert_called_once()
+            assert mock_query_datapoints.call_args.args == ({"label": "test"},)
 
 
 # ---------------------------------------------------------------------------
