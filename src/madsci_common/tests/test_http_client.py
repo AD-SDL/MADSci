@@ -565,6 +565,36 @@ class TestRetryAfter:
         assert stub._call_count == 2
         mock_sleep.assert_called_once_with(5.0)
 
+    @pytest.mark.parametrize("status_code", [429, 503])
+    def test_sync_closes_failed_response_before_wait(self, status_code: int) -> None:
+        """The connection must go back to the pool before the wait starts."""
+        failed = httpx.Response(status_code, stream=httpx.ByteStream(b"error"))
+        stub = _StubTransport([failed, _ok_response()])
+        transport = RetryTransport(stub, retries=1, backoff_factor=0.1)
+        closed_at_sleep: list[bool] = []
+
+        with patch(
+            "madsci.common.http_client.time.sleep",
+            side_effect=lambda _: closed_at_sleep.append(failed.is_closed),
+        ):
+            transport.handle_request(httpx.Request("GET", "http://example.com/"))
+
+        assert closed_at_sleep == [True]
+
+    def test_sync_last_failed_response_stays_open(self) -> None:
+        """The caller can still read the response that is returned to it."""
+        last = httpx.Response(429, stream=httpx.ByteStream(b"slow down"))
+        stub = _StubTransport([_too_many_requests("5"), last])
+        transport = RetryTransport(stub, retries=1, backoff_factor=0.1)
+
+        with patch("madsci.common.http_client.time.sleep"):
+            response = transport.handle_request(
+                httpx.Request("GET", "http://example.com/")
+            )
+
+        assert response is last
+        assert response.read() == b"slow down"
+
     @pytest.mark.asyncio
     async def test_async_uses_retry_after_seconds(self) -> None:
         stub = _AsyncStubTransport([_too_many_requests("5"), _ok_response()])
@@ -609,6 +639,44 @@ class TestRetryAfter:
             )
 
         mock_sleep.assert_awaited_once_with(pytest.approx(0.1))
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("status_code", [429, 503])
+    async def test_async_closes_failed_response_before_wait(
+        self, status_code: int
+    ) -> None:
+        """The connection must go back to the pool before the wait starts."""
+        failed = httpx.Response(status_code, stream=httpx.ByteStream(b"error"))
+        stub = _AsyncStubTransport([failed, _ok_response()])
+        transport = AsyncRetryTransport(stub, retries=1, backoff_factor=0.1)
+        closed_at_sleep: list[bool] = []
+
+        with patch(
+            "madsci.common.http_client.asyncio.sleep",
+            new=AsyncMock(
+                side_effect=lambda _: closed_at_sleep.append(failed.is_closed)
+            ),
+        ):
+            await transport.handle_async_request(
+                httpx.Request("GET", "http://example.com/")
+            )
+
+        assert closed_at_sleep == [True]
+
+    @pytest.mark.asyncio
+    async def test_async_last_failed_response_stays_open(self) -> None:
+        """The caller can still read the response that is returned to it."""
+        last = httpx.Response(429, stream=httpx.ByteStream(b"slow down"))
+        stub = _AsyncStubTransport([_too_many_requests("5"), last])
+        transport = AsyncRetryTransport(stub, retries=1, backoff_factor=0.1)
+
+        with patch("madsci.common.http_client.asyncio.sleep", new_callable=AsyncMock):
+            response = await transport.handle_async_request(
+                httpx.Request("GET", "http://example.com/")
+            )
+
+        assert response is last
+        assert await response.aread() == b"slow down"
 
 
 # ---------------------------------------------------------------------------

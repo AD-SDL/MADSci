@@ -151,9 +151,6 @@ class RetryTransport(httpx.BaseTransport):
             try:
                 response = self._transport.handle_request(request)
             except httpx.TransportError:
-                if last_response is not None:
-                    last_response.close()
-                    last_response = None
                 if attempt < self._retries:
                     delay = self._backoff_factor * (2**attempt)
                     logger.debug(
@@ -169,13 +166,8 @@ class RetryTransport(httpx.BaseTransport):
                 raise
 
             if response.status_code not in self._status_forcelist:
-                if last_response is not None:
-                    last_response.close()
                 return response
 
-            # Close the previous failed response before overwriting.
-            if last_response is not None:
-                last_response.close()
             last_response = response
 
             if attempt < self._retries:
@@ -193,6 +185,9 @@ class RetryTransport(httpx.BaseTransport):
                     response.status_code,
                     delay,
                 )
+                # Close the failed response first, so that its connection is free
+                # for other requests, and for this retry, during the wait.
+                response.close()
                 time.sleep(delay)
 
         # All retries exhausted; return the last response.
@@ -272,9 +267,6 @@ class AsyncRetryTransport(httpx.AsyncBaseTransport):
             try:
                 response = await self._transport.handle_async_request(request)
             except httpx.TransportError:
-                if last_response is not None:
-                    await last_response.aclose()
-                    last_response = None
                 if attempt < self._retries:
                     delay = self._backoff_factor * (2**attempt)
                     logger.debug(
@@ -290,13 +282,8 @@ class AsyncRetryTransport(httpx.AsyncBaseTransport):
                 raise
 
             if response.status_code not in self._status_forcelist:
-                if last_response is not None:
-                    await last_response.aclose()
                 return response
 
-            # Close the previous failed response before overwriting.
-            if last_response is not None:
-                await last_response.aclose()
             last_response = response
 
             if attempt < self._retries:
@@ -314,6 +301,9 @@ class AsyncRetryTransport(httpx.AsyncBaseTransport):
                     response.status_code,
                     delay,
                 )
+                # Close the failed response first, so that its connection is free
+                # for other requests, and for this retry, during the wait.
+                await response.aclose()
                 await asyncio.sleep(delay)
 
         assert last_response is not None  # noqa: S101
