@@ -622,7 +622,7 @@ def test_execute_action_validates_location_argument():
     assert result.errors is not None
 
 
-def test_nodes_do_not_share_state():
+def test_nodes_do_not_share_status_or_actions():
     """Nodes in the same process don't affect each other."""
 
     class FirstNode(TestIntegrationNode):
@@ -634,17 +634,13 @@ def test_nodes_do_not_share_state():
     second = create_test_node_instance(TestIntegrationNode)
 
     first.node_status.errored = True
-    first.node_state["key"] = "value"
-    first.action_history["action"] = []
 
     assert not second.node_status.errored
-    assert "key" not in second.node_state
-    assert "action" not in second.action_history
     assert "only_on_first" in first.action_handlers
     assert "only_on_first" not in second.action_handlers
 
 
-def test_nodes_that_skip_init_do_not_share_state():
+def test_nodes_that_skip_init_do_not_share_status_or_actions():
     """Nodes that don't call the base class's `__init__` are separate too."""
 
     class NodeWithoutInit(TestIntegrationNode):
@@ -654,9 +650,7 @@ def test_nodes_that_skip_init_do_not_share_state():
     first, second = NodeWithoutInit(), NodeWithoutInit()
 
     assert first.node_status is not second.node_status
-    assert first.node_state is not second.node_state
     assert first.action_handlers is not second.action_handlers
-    assert first.action_history is not second.action_history
 
 
 def test_recreated_node_waits_for_running_action():
@@ -690,6 +684,8 @@ def test_recreated_node_waits_for_running_action():
         new, new_action = start_move(wait=False)
         time.sleep(0.3)  # Enough for the second move to start, if nothing stops it
         assert most_at_once == [1]
+        # The new node knows about the move, and doesn't call it failed
+        assert new.get_action_result(old_action).status == ActionStatus.RUNNING
     finally:
         finish.set()
 

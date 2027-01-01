@@ -15,6 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from madsci.common.db_handlers import (
     InMemoryCacheHandler,
@@ -103,10 +104,11 @@ def export_spec(display_name: str, module_path: str, class_name: str) -> dict | 
         manager_cls = getattr(module, class_name)
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp_dir:
             # * Keep these managers out of the user's own registry
-            os.environ["MADSCI_REGISTRY_PATH"] = f"{temp_dir}/registry.json"
-            manager = manager_cls(**in_memory_databases(class_name, temp_dir))
-            app = manager.create_server()
-            return deduplicate_discriminated_unions(app.openapi())
+            registry = {"MADSCI_REGISTRY_PATH": f"{temp_dir}/registry.json"}
+            with patch.dict(os.environ, registry):
+                manager = manager_cls(**in_memory_databases(class_name, temp_dir))
+                app = manager.create_server()
+                return deduplicate_discriminated_unions(app.openapi())
     except Exception as exc:
         print(f"  ERROR: Failed to export {display_name}: {exc}", file=sys.stderr)
         return None

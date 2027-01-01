@@ -2,7 +2,6 @@
 
 import atexit
 import contextlib
-import copy
 import inspect
 import logging
 import threading
@@ -105,8 +104,9 @@ class AbstractNode(MadsciClientMixin):
     _action_lock: ClassVar[threading.Lock] = threading.Lock()
     """Ensures only one blocking action can run at a time.
 
-    Shared by all nodes in the process on purpose: a node that is closed and created again
-    must wait for an action that the old one is still running on the instrument."""
+    Shared by all nodes in the process on purpose: blocking actions of a node that is closed
+    and created again must wait for an action that the old one is still running. Its startup
+    doesn't wait."""
 
     resource_templates: ClassVar[list[NodeResourceTemplateDefinition]] = []
     """Declarative resource template definitions to register on startup."""
@@ -120,18 +120,18 @@ class AbstractNode(MadsciClientMixin):
     """Intrinsic location definitions to register on startup."""
 
     def __new__(cls, *_: Any, **__: Any) -> "AbstractNode":
-        """Give the node its own status, state, action handlers and history.
+        """Give the node its own status and action handlers.
 
-        Otherwise, all nodes in the process would share those of the class. This happens
-        here because subclasses may skip `__init__`.
+        Otherwise, one node's error would show up on all nodes in the process, and a node
+        could run another's actions. This happens here because subclasses may skip
+        `__init__`. The action history stays shared, so a node that is created again still
+        knows the actions that the old one is running.
         """
         node = super().__new__(cls)
         # * Not with setattr, since subclasses may override it or define properties
         vars(node).update(
             node_status=cls.node_status.model_copy(deep=True),
-            node_state=copy.copy(cls.node_state),
-            action_handlers=copy.copy(cls.action_handlers),
-            action_history=copy.copy(cls.action_history),
+            action_handlers=dict(cls.action_handlers),
         )
         return node
 
