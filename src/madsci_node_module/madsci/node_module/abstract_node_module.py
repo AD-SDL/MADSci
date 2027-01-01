@@ -121,6 +121,13 @@ class AbstractNode(MadsciClientMixin):
     ) -> "AbstractNode":
         """Initialize the node class."""
 
+        # * Copy the class-level defaults, so nodes in the same process don't share them
+        self.node_status = self.node_status.model_copy(deep=True)
+        self.node_state = dict(self.node_state)
+        self.action_handlers = dict(self.action_handlers)
+        self.action_history = dict(self.action_history)
+        self._action_lock = threading.Lock()
+
         self.config = node_config or self.config
         if not self.config:
             self.config = self.config_model()

@@ -621,6 +621,29 @@ def test_execute_action_validates_location_argument():
     assert result.errors is not None
 
 
+def test_nodes_do_not_share_state():
+    """Nodes in the same process don't affect each other."""
+
+    class FirstNode(TestIntegrationNode):
+        @action
+        def only_on_first(self) -> None:
+            """An action that the second node doesn't have."""
+
+    first = create_test_node_instance(FirstNode)
+    second = create_test_node_instance(TestIntegrationNode)
+
+    first.node_status.errored = True
+    first.node_state["key"] = "value"
+    first.action_history["action"] = []
+
+    assert not second.node_status.errored
+    assert "key" not in second.node_state
+    assert "action" not in second.action_history
+    assert "only_on_first" in first.action_handlers
+    assert "only_on_first" not in second.action_handlers
+    assert first._action_lock is not second._action_lock
+
+
 # ============================================================================
 # Action Execution with ActionResult Returns (Tests 205-214)
 # ============================================================================
