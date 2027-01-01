@@ -24,7 +24,8 @@ class TestWaitAction:
         with patch("madsci.workcell_manager.workcell_actions.time.sleep") as mock_sleep:
             result = wait(5)
 
-            mock_sleep.assert_called_with(5)
+            # Not the last call: threads that other tests left running may sleep too
+            mock_sleep.assert_any_call(5)
             assert result.status == ActionStatus.SUCCEEDED
 
 
