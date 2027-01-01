@@ -20,7 +20,7 @@ venv:
   @$(pdm venv activate)
 
 # Run the full check test and build pipeline
-pipe: check tests build
+pipe: check test-all build
 pipeline: pipe
 
 # Run ci plus start the example lab
@@ -86,12 +86,22 @@ pdm-build:
   @pdm build
 
 # Run the full UX verification suite
-verify-ux: checks test
+verify-ux: checks test-all
   @echo "UX verification complete"
 
-# Run automated tests
+# One test file always stays on one worker, since some fixtures are shared within a file
+parallel := "-n auto --maxprocesses 16 --dist loadfile"
+
+# Don't combine testmon with a path, -k or -m: after running only part of the suite, it
+# forgets that the remaining affected tests still have to run.
+
+# Run the tests affected by your changes, or plain pytest with the given arguments
+[positional-arguments]
 test *args:
-  @pytest {{args}}
+  @if [ $# -eq 0 ]; then pytest --testmon {{parallel}}; else pytest "$@"; fi
+# Run all tests
+test-all:
+  @pytest --testmon-noselect {{parallel}}
 # Run automated tests
 tests: test
 # Run automated tests
@@ -99,15 +109,15 @@ pytest: test
 
 # Run tests with coverage report
 coverage:
-  @pytest --cov --cov-report=term-missing
+  @pytest {{parallel}} --cov --cov-report=term-missing
 
 # Run tests with HTML coverage report
 coverage-html:
-  @pytest --cov --cov-report=html
+  @pytest {{parallel}} --cov --cov-report=html
 
 # Run tests with XML coverage report (for CI)
 coverage-xml:
-  @pytest --cov --cov-report=xml
+  @pytest {{parallel}} --cov --cov-report=xml
 
 # Build docker images
 dcb: env

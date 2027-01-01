@@ -57,8 +57,9 @@ just up
 
 ```bash
 # Testing
-pytest                    # Run all tests
-just test                 # Alternative test runner
+just test                 # Run only the tests affected by your changes
+just test-all             # Run all tests in parallel
+pytest                    # Run all tests, one at a time
 pytest -k workcell        # Run specific component tests
 
 # Code Quality
@@ -89,7 +90,9 @@ Each manager service follows this structure:
 **Testing:**
 - Tests use in-memory database handlers (no Docker required for most tests); only end-to-end tests against the full stack need Docker
 - Component tests are in each package's `tests/` directory
-- Use `pytest -k EXPRESSION` to filter tests
+- `just test` uses [pytest-testmon](https://testmon.org/) to pick the tests. The first run in a checkout runs everything, to record which code each test uses. CI always runs the whole suite
+- testmon can miss tests that read other files (such as YAML or JSON), run code in a subprocess, or share a fixture with an earlier test. Run `just test-all` before you push
+- Use `pytest -k EXPRESSION` to filter tests. Don't add `--testmon` to that: it then forgets that the other affected tests still have to run
 
 **Configuration:**
 - Environment variables with hierarchical precedence
@@ -147,7 +150,7 @@ We love code contributions! Here's the process:
 4. **Run quality checks**:
    ```bash
    just checks  # Lint and format
-   pytest       # Run tests
+   just test-all  # Run all tests
    ```
 5. **Commit your changes** with clear, descriptive messages
 6. **Push to your fork**:

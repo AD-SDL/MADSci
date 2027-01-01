@@ -43,7 +43,7 @@ jobs:
         run: pdm run python scripts/export_openapi.py --check
 
       - name: Test with pytest
-        run: pdm run pytest --cov --cov-report=term-missing
+        run: pdm run pytest -n logical --dist loadfile --cov --cov-report=term-missing
 
       - name: Coverage comment
         id: coverage_comment

@@ -1,5 +1,7 @@
 """Export OpenAPI JSON specs from all MADSci manager services.
 
+The managers run on in-memory databases, so no services need to be running.
+
 Usage:
     python scripts/export_openapi.py          # Export specs to docs/api-specs/
     python scripts/export_openapi.py --check  # Check committed specs are up-to-date
@@ -8,9 +10,21 @@ Usage:
 import argparse
 import importlib
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
+from typing import Any
+from unittest.mock import patch
 
+from madsci.common.db_handlers import (
+    InMemoryCacheHandler,
+    InMemoryDocumentStorageHandler,
+)
+from madsci.common.db_handlers.object_storage_handler import (
+    InMemoryObjectStorageHandler,
+)
+from madsci.common.db_handlers.postgres_handler import SQLiteHandler
 from madsci.common.openapi_utils import deduplicate_discriminated_unions
 
 # Manager registry: (display_name, module_path, class_name, output_filename)
@@ -57,16 +71,46 @@ MANAGERS = [
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "docs" / "api-specs"
 
 
+def in_memory_databases(class_name: str, temp_dir: str) -> dict[str, Any]:
+    """Return the constructor arguments that keep a manager off external databases."""
+    if class_name == "LabManager":
+        return {}
+    if class_name == "ResourceManager":
+        from madsci.resource_manager.resource_interface import (  # noqa: PLC0415
+            ResourceInterface,
+        )
+
+        # * Given only a postgres_handler, the manager still checks the version of the
+        # * configured Postgres database
+        handler = SQLiteHandler(url=f"sqlite:///{temp_dir}/resources.db")
+        return {"resource_interface": ResourceInterface(postgres_handler=handler)}
+
+    databases: dict[str, Any] = {
+        "document_handler": InMemoryDocumentStorageHandler(database_name=class_name)
+    }
+    if class_name == "DataManager":
+        databases["object_storage_handler"] = InMemoryObjectStorageHandler()
+    if class_name in ("WorkcellManager", "LocationManager"):
+        databases["cache_handler"] = InMemoryCacheHandler()
+    if class_name == "WorkcellManager":
+        databases["start_engine"] = False
+    return databases
+
+
 def export_spec(display_name: str, module_path: str, class_name: str) -> dict | None:
     """Import a manager, create its FastAPI app, and return the OpenAPI schema."""
     try:
         module = importlib.import_module(module_path)
         manager_cls = getattr(module, class_name)
-        manager = manager_cls()
-        app = manager.create_server()
-        return deduplicate_discriminated_unions(app.openapi())
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp_dir:
+            # * Keep these managers out of the user's own registry
+            registry = {"MADSCI_REGISTRY_PATH": f"{temp_dir}/registry.json"}
+            with patch.dict(os.environ, registry):
+                manager = manager_cls(**in_memory_databases(class_name, temp_dir))
+                app = manager.create_server()
+                return deduplicate_discriminated_unions(app.openapi())
     except Exception as exc:
-        print(f"  WARNING: Failed to export {display_name}: {exc}", file=sys.stderr)
+        print(f"  ERROR: Failed to export {display_name}: {exc}", file=sys.stderr)
         return None
 
 
@@ -123,8 +167,11 @@ def main() -> None:
     print("Exporting OpenAPI specs from MADSci managers...")
     specs = export_all()
 
-    if not specs:
-        print("ERROR: No specs were exported successfully.", file=sys.stderr)
+    if len(specs) < len(MANAGERS):
+        print(
+            f"ERROR: Only {len(specs)}/{len(MANAGERS)} specs could be exported.",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     if args.check:

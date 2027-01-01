@@ -102,7 +102,11 @@ class AbstractNode(MadsciClientMixin):
     config_model: ClassVar[type[NodeConfig]] = NodeConfig
     """The node config model class. This is the class that will be used to instantiate self.config."""
     _action_lock: ClassVar[threading.Lock] = threading.Lock()
-    """Ensures only one blocking action can run at a time."""
+    """Ensures only one blocking action can run at a time.
+
+    Shared by all nodes in the process on purpose: blocking actions of a node that is closed
+    and created again must wait for an action that the old one is still running. Its startup
+    doesn't wait."""
 
     resource_templates: ClassVar[list[NodeResourceTemplateDefinition]] = []
     """Declarative resource template definitions to register on startup."""
@@ -114,6 +118,22 @@ class AbstractNode(MadsciClientMixin):
 
     intrinsic_locations: ClassVar[list[NodeIntrinsicLocationDefinition]] = []
     """Intrinsic location definitions to register on startup."""
+
+    def __new__(cls, *_: Any, **__: Any) -> "AbstractNode":
+        """Give the node its own status and action handlers.
+
+        Otherwise, one node's error would show up on all nodes in the process, and a node
+        could run another's actions. This happens here because subclasses may skip
+        `__init__`. The action history stays shared, so a node that is created again still
+        knows the actions that the old one is running.
+        """
+        node = super().__new__(cls)
+        # * Not with setattr, since subclasses may override it or define properties
+        vars(node).update(
+            node_status=cls.node_status.model_copy(deep=True),
+            action_handlers=dict(cls.action_handlers),
+        )
+        return node
 
     def __init__(
         self,

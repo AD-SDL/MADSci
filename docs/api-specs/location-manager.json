@@ -579,6 +579,26 @@
         }
       }
     },
+    "/transfer/graph/detailed": {
+      "get": {
+        "tags": [
+          "Transfer"
+        ],
+        "summary": "Get Detailed Transfer Graph",
+        "description": "Get the current transfer graph with detailed edge information.",
+        "operationId": "get_detailed_transfer_graph_transfer_graph_detailed_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/location/{location_name}/resources": {
       "get": {
         "tags": [
@@ -646,8 +666,56 @@
           "Locations"
         ],
         "summary": "Get Locations",
-        "description": "Get all locations.",
+        "description": "Get all locations, optionally filtered by management type.",
         "operationId": "get_locations_locations_get",
+        "parameters": [
+          {
+            "name": "managed_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/LocationManagement"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Managed By"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reconciliation/status": {
+      "get": {
+        "tags": [
+          "Reconciliation"
+        ],
+        "summary": "Get Reconciliation Status",
+        "description": "Get the status of the last reconciliation cycle.",
+        "operationId": "get_reconciliation_status_reconciliation_status_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -822,6 +890,46 @@
         }
       }
     },
+    "/location/init": {
+      "post": {
+        "tags": [
+          "Locations"
+        ],
+        "summary": "Init Location",
+        "description": "Idempotent init: get-or-create a location.\n\nIf a location with the given name exists, return it unchanged.\nIf it does not exist, create it with lazy resource resolution.",
+        "operationId": "init_location_location_init_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Location"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/location_template/init": {
       "post": {
         "tags": [
@@ -908,7 +1016,7 @@
           "Transfer"
         ],
         "summary": "Plan Transfer",
-        "description": "Plan a transfer workflow from source to target.\n\nArgs:\n    source_location: Source location ID\n    target_location: Target location ID\n\nReturns:\n    Composite workflow definition to execute the transfer\n\nRaises:\n    HTTPException: If no transfer path exists",
+        "description": "Plan a transfer workflow from source to target.\n\nArgs:\n    source_location_id: Source location ID\n    target_location_id: Target location ID\n\nReturns:\n    Composite workflow definition to execute the transfer\n\nRaises:\n    HTTPException: If no transfer path exists",
         "operationId": "plan_transfer_transfer_plan_post",
         "parameters": [
           {
@@ -1284,6 +1392,24 @@
             ],
             "title": "Node Bindings",
             "description": "Mapping of abstract role names to concrete node instance names (for traceability)."
+          },
+          "managed_by": {
+            "$ref": "#/components/schemas/LocationManagement",
+            "title": "Managed By",
+            "description": "Whether this location is managed by a node or by the lab configuration.",
+            "default": "lab"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OwnershipInfo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner",
+            "description": "Ownership provenance for this location. For node-managed locations, includes node_id. For lab-managed locations, may include user_id."
           }
         },
         "type": "object",
@@ -1292,6 +1418,15 @@
         ],
         "title": "Location",
         "description": "A location in the lab."
+      },
+      "LocationManagement": {
+        "type": "string",
+        "enum": [
+          "node",
+          "lab"
+        ],
+        "title": "LocationManagement",
+        "description": "How a location is managed \u2014 determines lifecycle and visibility."
       },
       "LocationRepresentationTemplate": {
         "properties": {
@@ -1413,7 +1548,7 @@
           "expires": {
             "type": "string",
             "format": "date-time",
-            "title": "End Datetime",
+            "title": "Expires Datetime",
             "description": "When the reservation ends."
           }
         },

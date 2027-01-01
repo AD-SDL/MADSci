@@ -239,17 +239,17 @@ def object_storage_server():
         print(f"SeaweedFS container started: {container_id[:12]}")
 
         # Wait for SeaweedFS to be ready
-        s3_url = f"http://localhost:{s3_port}"
+        s3_url = f"http://127.0.0.1:{s3_port}"
         _wait_for_object_storage(s3_url)
         print(f"SeaweedFS is ready at {s3_url}")
 
         # Create test bucket
-        _create_test_bucket("localhost", s3_port)
+        _create_test_bucket("127.0.0.1", s3_port)
 
         yield {
-            "host": "localhost",
+            "host": "127.0.0.1",
             "port": s3_port,
-            "endpoint": f"localhost:{s3_port}",
+            "endpoint": f"127.0.0.1:{s3_port}",
             "url": s3_url,
             "access_key": "minioadmin",
             "secret_key": "minioadmin",
@@ -491,78 +491,6 @@ def test_direct_object_storage_datapoint_submission(  # noqa
     assert hasattr(uploaded_datapoint, "etag") and uploaded_datapoint.etag, (
         "Missing etag"
     )
-
-
-@pytest.fixture(scope="session", autouse=True)
-def cleanup_before_tests():  # noqa
-    """Automatically clean up any leftover containers before running tests."""
-    cleanup_test_containers()
-    yield
-
-
-@pytest.fixture(scope="session", autouse=True)
-def cleanup_after_tests():
-    """Automatically clean up any leftover containers after running tests."""
-    yield  # This runs before cleanup (i.e., after all tests complete)
-    print("\nCleaning up test containers after all tests...")
-    cleanup_test_containers()
-
-
-@pytest.fixture(scope="session", autouse=True)
-def cleanup_on_interrupt():
-    """Clean up containers even if tests are interrupted."""
-    try:
-        yield
-    except KeyboardInterrupt:
-        print("\nTests interrupted, cleaning up containers...")
-        cleanup_test_containers()
-        raise
-    except Exception:
-        # Don't interfere with other exceptions, but still try to clean up
-        cleanup_test_containers()
-        raise
-
-
-def cleanup_test_containers():
-    """Clean up any leftover object storage test containers."""
-    try:
-        for prefix in ("seaweedfs_test_", "minio_test_"):
-            result = subprocess.run(
-                [
-                    "docker",
-                    "ps",
-                    "-a",
-                    "--filter",
-                    f"name={prefix}",
-                    "--format",
-                    "{{.Names}}",
-                ],
-                capture_output=True,
-                text=True,
-                timeout=10,
-                check=False,
-            )
-
-            if result.returncode == 0 and result.stdout.strip():
-                container_names = result.stdout.strip().split("\n")
-
-                for name in container_names:
-                    if name.startswith(prefix):
-                        subprocess.run(
-                            ["docker", "stop", name],
-                            capture_output=True,
-                            timeout=30,
-                            check=False,
-                        )
-                        subprocess.run(
-                            ["docker", "rm", name],
-                            capture_output=True,
-                            timeout=30,
-                            check=False,
-                        )
-
-    except Exception as e:
-        print(f"Could not clean up test containers: {e}")
 
 
 # Mock test for configuration validation

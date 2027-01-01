@@ -16,6 +16,7 @@ Test numbers: 180-244 (65 tests total)
 """
 
 import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Annotated, Optional, Union
@@ -619,6 +620,78 @@ def test_execute_action_validates_location_argument():
     result = node.get_action_result(invalid_request.action_id)
     assert result.status == ActionStatus.FAILED
     assert result.errors is not None
+
+
+def test_nodes_do_not_share_status_or_actions():
+    """Nodes in the same process don't affect each other."""
+
+    class FirstNode(TestIntegrationNode):
+        @action
+        def only_on_first(self) -> None:
+            """An action that the second node doesn't have."""
+
+    first = create_test_node_instance(FirstNode)
+    second = create_test_node_instance(TestIntegrationNode)
+
+    first.node_status.errored = True
+
+    assert not second.node_status.errored
+    assert "only_on_first" in first.action_handlers
+    assert "only_on_first" not in second.action_handlers
+
+
+def test_nodes_that_skip_init_do_not_share_status_or_actions():
+    """Nodes that don't call the base class's `__init__` are separate too."""
+
+    class NodeWithoutInit(TestIntegrationNode):
+        def __init__(self) -> None:
+            """Skip the base class's `__init__`."""
+
+    first, second = NodeWithoutInit(), NodeWithoutInit()
+
+    assert first.node_status is not second.node_status
+    assert first.action_handlers is not second.action_handlers
+
+
+def test_recreated_node_waits_for_running_action():
+    """A new node doesn't move the instrument while the old one is still moving it."""
+    started, finish = threading.Event(), threading.Event()
+    running = []
+    most_at_once = []
+
+    class MovingNode(TestIntegrationNode):
+        @action
+        def move(self, wait: bool) -> None:
+            """Record how many moves are running."""
+            running.append(self)
+            most_at_once.append(len(running))
+            started.set()
+            if wait:
+                finish.wait(5)
+            running.pop()
+
+    def start_move(wait: bool) -> tuple[MovingNode, str]:
+        node = create_test_node_instance(MovingNode)
+        node.node_status.initializing = False
+        request = ActionRequest(action_name="move", args={"wait": wait})
+        node.run_action(request)
+        return node, request.action_id
+
+    old, old_action = start_move(wait=True)
+    try:
+        assert started.wait(5)
+        old.close()
+        new, new_action = start_move(wait=False)
+        time.sleep(0.3)  # Enough for the second move to start, if nothing stops it
+        assert most_at_once == [1]
+        # The new node knows about the move, and doesn't call it failed
+        assert new.get_action_result(old_action).status == ActionStatus.RUNNING
+    finally:
+        finish.set()
+
+    assert wait_for_action_completion(old, old_action).status == ActionStatus.SUCCEEDED
+    assert wait_for_action_completion(new, new_action).status == ActionStatus.SUCCEEDED
+    assert most_at_once == [1, 1]
 
 
 # ============================================================================
