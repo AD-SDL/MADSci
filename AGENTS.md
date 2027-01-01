@@ -469,7 +469,7 @@ See `src/madsci_client/madsci/client/cli/tui/screens/experiments.py` for the can
 - Database handler abstractions (`db_handlers/`) provide injectable in-memory implementations for all database backends
 - Component tests are located in each package's `tests/` directory
 - The first `just test` in a checkout runs everything, to record which code each test uses
-- testmon only notices changes to Python code and `.j2` templates. After changing other files that tests read, such as YAML or JSON, use `just test-all`
+- testmon can miss tests that read other files (such as YAML or JSON), run code in a subprocess, or share a fixture with an earlier test. Run `just test-all` before you push
 - **IMPORTANT**: Don't combine `--testmon` with a path, `-k` or `-m`. It then forgets that the other affected tests still have to run
 - **IMPORTANT**: Use `pytest` directly instead of `python -m pytest` for running tests
 

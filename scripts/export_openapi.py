@@ -10,6 +10,7 @@ Usage:
 import argparse
 import importlib
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -101,6 +102,8 @@ def export_spec(display_name: str, module_path: str, class_name: str) -> dict | 
         module = importlib.import_module(module_path)
         manager_cls = getattr(module, class_name)
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp_dir:
+            # * Keep these managers out of the user's own registry
+            os.environ["MADSCI_REGISTRY_PATH"] = f"{temp_dir}/registry.json"
             manager = manager_cls(**in_memory_databases(class_name, temp_dir))
             app = manager.create_server()
             return deduplicate_discriminated_unions(app.openapi())

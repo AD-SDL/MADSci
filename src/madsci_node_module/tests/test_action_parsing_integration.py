@@ -16,6 +16,7 @@ Test numbers: 180-244 (65 tests total)
 """
 
 import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Annotated, Optional, Union
@@ -641,7 +642,60 @@ def test_nodes_do_not_share_state():
     assert "action" not in second.action_history
     assert "only_on_first" in first.action_handlers
     assert "only_on_first" not in second.action_handlers
-    assert first._action_lock is not second._action_lock
+
+
+def test_nodes_that_skip_init_do_not_share_state():
+    """Nodes that don't call the base class's `__init__` are separate too."""
+
+    class NodeWithoutInit(TestIntegrationNode):
+        def __init__(self) -> None:
+            """Skip the base class's `__init__`."""
+
+    first, second = NodeWithoutInit(), NodeWithoutInit()
+
+    assert first.node_status is not second.node_status
+    assert first.node_state is not second.node_state
+    assert first.action_handlers is not second.action_handlers
+    assert first.action_history is not second.action_history
+
+
+def test_recreated_node_waits_for_running_action():
+    """A new node doesn't move the instrument while the old one is still moving it."""
+    started, finish = threading.Event(), threading.Event()
+    running = []
+    most_at_once = []
+
+    class MovingNode(TestIntegrationNode):
+        @action
+        def move(self, wait: bool) -> None:
+            """Record how many moves are running."""
+            running.append(self)
+            most_at_once.append(len(running))
+            started.set()
+            if wait:
+                finish.wait(5)
+            running.pop()
+
+    def start_move(wait: bool) -> tuple[MovingNode, str]:
+        node = create_test_node_instance(MovingNode)
+        node.node_status.initializing = False
+        request = ActionRequest(action_name="move", args={"wait": wait})
+        node.run_action(request)
+        return node, request.action_id
+
+    old, old_action = start_move(wait=True)
+    try:
+        assert started.wait(5)
+        old.close()
+        new, new_action = start_move(wait=False)
+        time.sleep(0.3)  # Enough for the second move to start, if nothing stops it
+        assert most_at_once == [1]
+    finally:
+        finish.set()
+
+    assert wait_for_action_completion(old, old_action).status == ActionStatus.SUCCEEDED
+    assert wait_for_action_completion(new, new_action).status == ActionStatus.SUCCEEDED
+    assert most_at_once == [1, 1]
 
 
 # ============================================================================

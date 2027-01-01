@@ -2,6 +2,7 @@
 
 import atexit
 import contextlib
+import copy
 import inspect
 import logging
 import threading
@@ -102,7 +103,10 @@ class AbstractNode(MadsciClientMixin):
     config_model: ClassVar[type[NodeConfig]] = NodeConfig
     """The node config model class. This is the class that will be used to instantiate self.config."""
     _action_lock: ClassVar[threading.Lock] = threading.Lock()
-    """Ensures only one blocking action can run at a time."""
+    """Ensures only one blocking action can run at a time.
+
+    Shared by all nodes in the process on purpose: a node that is closed and created again
+    must wait for an action that the old one is still running on the instrument."""
 
     resource_templates: ClassVar[list[NodeResourceTemplateDefinition]] = []
     """Declarative resource template definitions to register on startup."""
@@ -115,18 +119,27 @@ class AbstractNode(MadsciClientMixin):
     intrinsic_locations: ClassVar[list[NodeIntrinsicLocationDefinition]] = []
     """Intrinsic location definitions to register on startup."""
 
+    def __new__(cls, *_: Any, **__: Any) -> "AbstractNode":
+        """Give the node its own status, state, action handlers and history.
+
+        Otherwise, all nodes in the process would share those of the class. This happens
+        here because subclasses may skip `__init__`.
+        """
+        node = super().__new__(cls)
+        # * Not with setattr, since subclasses may override it or define properties
+        vars(node).update(
+            node_status=cls.node_status.model_copy(deep=True),
+            node_state=copy.copy(cls.node_state),
+            action_handlers=copy.copy(cls.action_handlers),
+            action_history=copy.copy(cls.action_history),
+        )
+        return node
+
     def __init__(
         self,
         node_config: Optional[NodeConfig] = None,
     ) -> "AbstractNode":
         """Initialize the node class."""
-
-        # * Copy the class-level defaults, so nodes in the same process don't share them
-        self.node_status = self.node_status.model_copy(deep=True)
-        self.node_state = dict(self.node_state)
-        self.action_handlers = dict(self.action_handlers)
-        self.action_history = dict(self.action_history)
-        self._action_lock = threading.Lock()
 
         self.config = node_config or self.config
         if not self.config:
