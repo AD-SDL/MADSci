@@ -46,7 +46,7 @@
     "/backup": {
       "post": {
         "summary": "Create Backup",
-        "description": "Create a one-time backup of all events.\n\nUses the MongoDBBackupTool from madsci_common for consistent backup\nhandling across all MADSci managers.\n\nArgs:\n    request: Backup request with optional description\n\nReturns:\n    Backup file path and status",
+        "description": "Create a one-time backup of all events.\n\nUses the DocumentDBBackupTool from madsci_common for consistent backup\nhandling across all MADSci managers.\n\nArgs:\n    request: Backup request with optional description\n\nReturns:\n    Backup file path and status",
         "operationId": "create_backup_backup_post",
         "requestBody": {
           "content": {

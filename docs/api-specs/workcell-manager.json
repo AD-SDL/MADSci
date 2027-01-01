@@ -326,7 +326,7 @@
     "/workflow_definition/{workflow_definition_id}": {
       "get": {
         "summary": "Get Workflow Definition",
-        "description": "Parses the payload and workflow files, and then pushes a workflow job onto the redis queue\n\nParameters\n----------\nWorkflow Definition ID: str\n- the workflow definition ID\n\nReturns\n-------\nresponse: WorkflowDefinition\n- a workflow run object for the requested run_id",
+        "description": "Parses the payload and workflow files, and then pushes a workflow job onto the workflow queue\n\nParameters\n----------\nWorkflow Definition ID: str\n- the workflow definition ID\n\nReturns\n-------\nresponse: WorkflowDefinition\n- a workflow run object for the requested run_id",
         "operationId": "get_workflow_definition_workflow_definition__workflow_definition_id__get",
         "parameters": [
           {
@@ -400,6 +400,44 @@
         "summary": "Pause Workflow",
         "description": "Pause a running workflow.",
         "operationId": "pause_workflow_workflow__workflow_id__pause_post",
+        "parameters": [
+          {
+            "name": "workflow_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Workflow Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/workflow/{workflow_id}/resubmit": {
+      "post": {
+        "summary": "Resubmit Workflow",
+        "description": "Resubmit a workflow as a brand new workflow run with the same parameters.",
+        "operationId": "resubmit_workflow_workflow__workflow_id__resubmit_post",
         "parameters": [
           {
             "name": "workflow_id",
@@ -607,7 +645,7 @@
     "/workflow": {
       "post": {
         "summary": "Start Workflow",
-        "description": "Parses the payload and workflow files, and then pushes a workflow job onto the redis queue\n\nParameters\n----------\nworkflow: YAML string\n- The workflow yaml file\nparameters: Optional[Dict[str, Any]] = {}\n- Dynamic values to insert into the workflow file\nownership_info: Optional[OwnershipInfo]\n- Information about the experiments, users, etc. that own this workflow\nsimulate: bool\n- whether to use real robots or not\nvalidate_only: bool\n- whether to validate the workflow without queueing it\n\nReturns\n-------\nresponse: Workflow\n- a workflow run object for the requested run_id",
+        "description": "Parses the payload and workflow files, and then pushes a workflow job onto the workflow queue\n\nParameters\n----------\nworkflow: YAML string\n- The workflow yaml file\nparameters: Optional[Dict[str, Any]] = {}\n- Dynamic values to insert into the workflow file\nownership_info: Optional[OwnershipInfo]\n- Information about the experiments, users, etc. that own this workflow\nsimulate: bool\n- whether to use real robots or not\nvalidate_only: bool\n- whether to validate the workflow without queueing it\n\nReturns\n-------\nresponse: Workflow\n- a workflow run object for the requested run_id",
         "operationId": "start_workflow_workflow_post",
         "requestBody": {
           "content": {
@@ -644,7 +682,7 @@
     "/workflow_definition": {
       "post": {
         "summary": "Submit Workflow Definition",
-        "description": "Parses the payload and workflow files, and then pushes a workflow job onto the redis queue\n\nParameters\n----------\nworkflow_definition: YAML string\n- The workflow_definition yaml file\n\n\nReturns\n-------\nresponse: Workflow Definition ID\n- the workflow definition ID",
+        "description": "Parses the payload and workflow files, and then pushes a workflow job onto the workflow queue\n\nParameters\n----------\nworkflow_definition: YAML string\n- The workflow_definition yaml file\n\n\nReturns\n-------\nresponse: Workflow Definition ID\n- the workflow definition ID",
         "operationId": "submit_workflow_definition_workflow_definition_post",
         "requestBody": {
           "content": {
@@ -811,7 +849,7 @@
           "expires": {
             "type": "string",
             "format": "date-time",
-            "title": "End Datetime",
+            "title": "Expires Datetime",
             "description": "When the reservation ends."
           }
         },
