@@ -1,10 +1,7 @@
 """Consolidated fixtures for MADSci node module tests."""
 
 import contextlib
-import shutil
-import tempfile
 import time
-from pathlib import Path
 from typing import Callable, Dict, Generator, Optional
 from unittest.mock import MagicMock, patch
 
@@ -33,33 +30,6 @@ def mock_madsci_context_no_event_server():
         return_value=mock_context,
     ):
         yield
-
-
-@pytest.fixture(autouse=True, scope="module")
-def cleanup_temp_files():
-    """Clean up temporary files created during tests to prevent file descriptor leaks.
-
-    Uses module scope to reduce overhead while still preventing "too many open files"
-    errors. Temp files are cleaned up after each test module completes rather than
-    after every individual test.
-    """
-    temp_dir = Path(tempfile.gettempdir())
-
-    # Get the set of temp files before the module runs
-    before_files = set(temp_dir.glob("tmp*"))
-
-    yield
-
-    # Get temp files after the module and clean up new ones
-    after_files = set(temp_dir.glob("tmp*"))
-    new_files = after_files - before_files
-
-    for filepath in new_files:
-        with contextlib.suppress(Exception):
-            if filepath.is_file():
-                filepath.unlink()
-            elif filepath.is_dir():
-                shutil.rmtree(filepath, ignore_errors=True)
 
 
 @pytest.fixture(autouse=True)

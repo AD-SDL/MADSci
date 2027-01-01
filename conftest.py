@@ -8,6 +8,7 @@ test suite.
 
 import contextlib
 import gc
+import getpass
 import logging
 import os
 import shutil
@@ -17,6 +18,45 @@ from pathlib import Path
 from typing import Any, Optional
 
 import pytest
+
+_private_temp_dir = pytest.StashKey[Path]()
+_original_env = pytest.StashKey[dict[str, Optional[str]]]()
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Give this test run a temp directory of its own.
+
+    Tests leave temp files behind, which are deleted after each module. In the shared temp
+    directory they can't be told apart from other programs' files.
+    """
+    config.stash[_original_env] = {
+        name: os.environ.get(name) for name in ("TMPDIR", "PYTEST_DEBUG_TEMPROOT")
+    }
+    if "PYTEST_DEBUG_TEMPROOT" not in os.environ:
+        # tmp_path directories outlive the run, but pytest deletes all except the last few.
+        # In its default place, those include other projects'
+        root = Path(tempfile.gettempdir()) / f"madsci-pytest-{getpass.getuser()}"
+        root.mkdir(mode=0o700, exist_ok=True)
+        os.environ["PYTEST_DEBUG_TEMPROOT"] = str(root)
+    # * Not named "tmp*": older versions of this file delete those
+    private = tempfile.mkdtemp(prefix="madsci-tests-")
+    config.stash[_private_temp_dir] = Path(private)
+    tempfile.tempdir = private
+    os.environ["TMPDIR"] = private  # For subprocesses
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    """Delete this test run's temp directory."""
+    private = config.stash.get(_private_temp_dir, None)
+    if private is None:
+        return
+    shutil.rmtree(private, ignore_errors=True)
+    tempfile.tempdir = None  # Look it up again
+    for name, value in config.stash[_original_env].items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
 
 
 def _patch_field_default_recursive(cls: type, field_name: str, value: object) -> None:
@@ -110,7 +150,9 @@ def isolated_registry(tmp_path: Path) -> Generator[Path, None, None]:
 
 
 @pytest.fixture(autouse=True, scope="module")
-def cleanup_resources_after_module() -> Generator[None, None, None]:
+def cleanup_resources_after_module(
+    pytestconfig: pytest.Config,
+) -> Generator[None, None, None]:
     """Clean up resources after each test module to prevent file descriptor leaks.
 
     Uses module scope to reduce overhead while still preventing "too many open files"
@@ -122,8 +164,8 @@ def cleanup_resources_after_module() -> Generator[None, None, None]:
     2. Temporary files created during the module are cleaned up
     3. Garbage collection is triggered to clean up any remaining resources
     """
-    # Track temp files before module
-    temp_dir = Path(tempfile.gettempdir())
+    # Track temp files before module. The directory belongs to this test run alone
+    temp_dir = pytestconfig.stash[_private_temp_dir]
     before_files = set(temp_dir.glob("tmp*"))
 
     yield
