@@ -54,8 +54,10 @@ just init                    # Initialize project and install all dependencies
 
 ### Testing
 ```bash
-pytest                       # Run all tests
-just test                    # Alternative way to run tests
+just test                    # Run only the tests affected by your changes (pytest-testmon)
+just test <pytest args>      # Plain pytest, e.g. just test src/madsci_squid
+just test-all                # Run all tests in parallel
+pytest                       # Run all tests, one at a time
 just coverage                # Run tests with coverage report
 just coverage-html           # Generate HTML coverage report
 just coverage-xml            # Generate XML coverage report (for CI)
@@ -466,6 +468,9 @@ See `src/madsci_client/madsci/client/cli/tui/screens/experiments.py` for the can
 - Docker is only needed for end-to-end tests against the full service stack
 - Database handler abstractions (`db_handlers/`) provide injectable in-memory implementations for all database backends
 - Component tests are located in each package's `tests/` directory
+- The first `just test` in a checkout runs everything, to record which code each test uses
+- testmon only notices changes to Python code and `.j2` templates. After changing other files that tests read, such as YAML or JSON, use `just test-all`
+- **IMPORTANT**: Don't combine `--testmon` with a path, `-k` or `-m`. It then forgets that the other affected tests still have to run
 - **IMPORTANT**: Use `pytest` directly instead of `python -m pytest` for running tests
 
 ## File Structure Conventions
