@@ -340,7 +340,7 @@ class WorkcellManager(AbstractManagerBase[WorkcellManagerSettings]):
         """Send an admin command to all capable nodes."""
         responses = []
         for node in self.state_handler.get_nodes().values():
-            if command in node.info.capabilities.admin_commands:
+            if node.info and command in node.info.capabilities.admin_commands:
                 client = find_node_client(node.node_url)
                 response = client.send_admin_command(command)
                 responses.append(response)
@@ -355,10 +355,16 @@ class WorkcellManager(AbstractManagerBase[WorkcellManagerSettings]):
         if command == "reset":
             with self.state_handler.wc_state_lock():
                 # Clear errors on reset command
-                node_object.status.errored = False
-                node_object.status.disconnected = False
-                node_object.status.errors = []
-                self.state_handler.set_node(node_name=node, node=node_object)
+                if node_object.status:
+                    node_object.status.errored = False
+                    node_object.status.disconnected = False
+                    node_object.status.errors = []
+                    self.state_handler.set_node(node_name=node, node=node_object)
+        if node_object.info is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Node has not been reached yet, so its admin commands are unknown",
+            )
         if command in node_object.info.capabilities.admin_commands:
             client = find_node_client(node_object.node_url)
             return client.send_admin_command(command)
