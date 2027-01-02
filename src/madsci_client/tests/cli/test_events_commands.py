@@ -360,7 +360,7 @@ class TestEventsPurge:
     def test_purge_with_yes(self) -> None:
         with (
             _patch_event_client_init(),
-            _patch_event_client("purge_events", {"purged_count": 10}),
+            _patch_event_client("purge_events", {"deleted_count": 10}),
         ):
             runner = CliRunner()
             result = runner.invoke(

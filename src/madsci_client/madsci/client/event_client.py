@@ -836,7 +836,7 @@ class EventClient(DualModeClientMixin):
             timeout: Optional timeout override in seconds.
 
         Returns:
-            Response dict from the event server (e.g. {"purged_count": N}).
+            Response dict from the event server (e.g. {"deleted_count": N}).
         """
         response = self._request(
             "DELETE",

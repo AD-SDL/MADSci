@@ -363,8 +363,10 @@ def purge_events(
     if fmt in (OutputFormat.JSON, OutputFormat.YAML):
         output_result(console, result, format=fmt.value)
     else:
-        purged_count = result.get("purged_count", 0) if isinstance(result, dict) else 0
-        success(console, f"Purged {purged_count} archived event(s).")
+        deleted_count = (
+            result.get("deleted_count", 0) if isinstance(result, dict) else 0
+        )
+        success(console, f"Purged {deleted_count} archived event(s).")
 
 
 # ---------------------------------------------------------------------------

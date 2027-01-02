@@ -120,6 +120,26 @@ def test_send_admin_command(test_client: TestClient) -> None:
             assert valid_node.status.initializing
 
 
+def test_admin_commands_with_a_node_that_was_never_reached(
+    test_client: TestClient,
+) -> None:
+    """Such a node has no status or info, so there is nothing to reset or to call."""
+    with test_client as client:
+        response = client.post(
+            "/node",
+            params={"node_name": "offline", "node_url": "http://localhost:2000/"},
+        )
+        assert response.status_code == 200
+
+        response = client.post("/admin/reset/offline")
+        assert response.status_code == 503
+        assert "not been reached" in response.json()["detail"]
+
+        response = client.post("/admin/reset")
+        assert response.status_code == 200
+        assert response.json() == []
+
+
 def test_get_active_workflows(test_client: TestClient) -> None:
     """Test the /workflows endpoint."""
     with test_client as client:
